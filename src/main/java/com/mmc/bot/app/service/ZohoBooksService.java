@@ -3,43 +3,63 @@ package com.mmc.bot.app.service;
 import com.mmc.bot.app.config.SecretsConfig;
 import com.mmc.bot.app.model.Invoice;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.net.URI;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ZohoBooksService {
     private final SecretsConfig secretsConfig;
     private final ZohoAuthService zohoAuthService;
 
 
     // Get invoice by number for a customer
-    public Invoice getInvoiceByNumber(String invoiceNumber, String customerId) {
+    public InputStream getInvoiceByNumber(String invoiceNumber, String customerId) {
         String accessToken = zohoAuthService.getAccessToken();
+        log.info("getting the invoice nummber using https://www.zohoapis.com/books/v3/invoices");
 
-        String url = "https://books.zoho.com/api/v3/invoices"
-                + "?organization_id=" + secretsConfig.getZohoOrganizationId()
-                + "&customer_id=" + customerId
-                + "&invoice_number=" + invoiceNumber;
+        String url = "https://www.zohoapis.com/books/v3/invoices"
+                +"/"+ invoiceNumber
+                + "?organization_id=" + secretsConfig.getZohoOrganizationId();
+        log.info("getting the invoice nummber using the full url: "+ url);
 
-        Map<String, Object> response = WebClient.create()
+        URI uri = UriComponentsBuilder.fromHttpUrl("https://www.zohoapis.com/books/v3/invoices/{invoiceId}")
+                .queryParam("organization_id", secretsConfig.getZohoOrganizationId())
+                .queryParam("accept", "pdf")  // example additional param
+                .buildAndExpand(invoiceNumber)
+                .toUri();
+
+        log.info("getting the invoice nummber using the full url: "+ uri.toString());
+        ExchangeStrategies strategies = ExchangeStrategies.builder()
+                .codecs(configurer -> configurer
+                        .defaultCodecs()
+                        .maxInMemorySize(10 * 1024 * 1024)) // 10 MB
+                .build();
+
+        WebClient webClient = WebClient.builder()
+                .exchangeStrategies(strategies)
+                .build();
+
+        byte[] pdfBytes= webClient
                 .get()
-                .uri(url)
+                .uri(uri)
                 .header("Authorization", "Zoho-oauthtoken " + accessToken)
                 .retrieve()
-                .bodyToMono(Map.class)
+                .bodyToMono(byte[] .class)
                 .block();
 
-        // parse JSON into Invoice object
-        Invoice invoice = new Invoice();
-        invoice.setInvoiceNumber(invoiceNumber);
-        if (response.containsKey("invoices")) {
-            Map inv = ((java.util.List<Map>) response.get("invoices")).get(0);
-            invoice.setTotalAmount((Double) inv.get("total"));
-            invoice.setStatus((String) inv.get("status"));
-        }
-        return invoice;
+        InputStream pdfStream = new ByteArrayInputStream(pdfBytes);
+
+
+        return pdfStream;
     }
 }

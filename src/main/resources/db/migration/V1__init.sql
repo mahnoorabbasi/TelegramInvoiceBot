@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS client (
+  id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  telegram_user_id TEXT UNIQUE NOT NULL,
+  zoho_customer_id TEXT UNIQUE NOT NULL,
+  registered_at TIMESTAMPTZ DEFAULT now()
+);

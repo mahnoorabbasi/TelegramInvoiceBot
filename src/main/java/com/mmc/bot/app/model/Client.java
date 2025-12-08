@@ -1,9 +1,6 @@
 package com.mmc.bot.app.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,9 +18,12 @@ public class Client {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "telegram_user_id")
     private String telegramUserId;
 
+    @Column(name = "zoho_customer_id")
     private String zohoCustomerId;
 
+    @Column(name = "registered_at")
     private LocalDateTime registeredAt;
 }

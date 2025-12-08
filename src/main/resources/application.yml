@@ -1,14 +1,16 @@
 spring:
   datasource:
-    url: jdbc:h2:file:./data/telegrambot
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
+    url: jdbc:postgresql://postgres:5432/invoice_bot
+    username: svc_user
+    password: svc_password
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: none
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
 telegram:
-  botToken: YOUR_TELEGRAM_BOT_TOKEN
+  botToken: ${TELEGRAM_BOT_TOKEN}
 
